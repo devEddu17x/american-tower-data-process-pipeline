@@ -127,6 +127,19 @@ module "sagemaker" {
   serverless_max_concurrency = var.sagemaker_max_concurrency
 }
 
+# Production HTTPS Proxy (API Gateway + Lambda Function URL) -> SageMaker Serverless + S3 Gold Web API
+module "inference_api" {
+  count                   = var.enable_sagemaker ? 1 : 0
+  source                  = "../../modules/inference_api"
+  project_name            = var.project_name
+  environment             = var.environment
+  source_file_path        = "${path.module}/../../services/lambda/inference-api/handler.py"
+  sagemaker_endpoint_name = module.sagemaker.sagemaker_endpoint_name
+  sagemaker_endpoint_arn  = module.sagemaker.sagemaker_endpoint_arn
+  gold_bucket_id          = module.s3_datalake.gold_bucket_id
+  gold_bucket_arn         = module.s3_datalake.bucket_arns["gold"]
+}
+
 # EMR Cluster Engine
 locals {
   selected_key_name = var.key_pair_name != null ? var.key_pair_name : aws_key_pair.emr_key_pair[0].key_name
