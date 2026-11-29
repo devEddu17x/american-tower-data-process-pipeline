@@ -163,5 +163,15 @@ output "sagemaker_endpoint_name" {
   value       = module.sagemaker.sagemaker_endpoint_name
 }
 
+output "inference_api_endpoint" {
+  description = "API Gateway HTTP API base URL for live inference (null when enable_sagemaker = false)"
+  value       = var.enable_sagemaker ? module.inference_api[0].api_endpoint : null
+}
+
+output "inference_function_url" {
+  description = "Lambda Function URL for cold-start-safe live inference and district data"
+  value       = var.enable_sagemaker ? module.inference_api[0].function_url : null
+}
+
 
 
