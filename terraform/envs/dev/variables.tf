@@ -90,21 +90,21 @@ variable "task_bid_price" {
 }
 
 variable "enable_sagemaker" {
-  description = "Toggle to provision the SageMaker Serverless Inference Endpoint (keep false until Docker image is pushed to ECR)"
+  description = "Toggle to provision the SageMaker Serverless Inference Endpoint and HTTPS Inference API ($0 idle)"
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "sagemaker_image_tag" {
   description = "Docker image tag in ECR for SageMaker Serverless Inference"
   type        = string
-  default     = "latest"
+  default     = "v2"
 }
 
 variable "sagemaker_memory_mb" {
   description = "CPU Serverless Inference memory in MB (1024 to 6144)"
   type        = number
-  default     = 3072
+  default     = 4096
 }
 
 variable "sagemaker_max_concurrency" {
