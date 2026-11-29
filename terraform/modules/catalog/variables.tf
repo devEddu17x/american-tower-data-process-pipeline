@@ -28,11 +28,6 @@ variable "operations_bucket_arn" {
   type        = string
 }
 
-variable "gold_run_id" {
-  description = "Active Gold run_id prefix in S3 (e.g. 20261125T073334Z-7ea4f607ff)"
-  type        = string
-}
-
 variable "athena_bytes_scanned_cutoff" {
   description = "Maximum bytes scanned per Athena query (cost guardrail, default 1 GB)"
   type        = number

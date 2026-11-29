@@ -1,6 +1,6 @@
 locals {
   glue_database_name = "${replace(var.project_name, "-", "_")}_${var.environment}_gold"
-  gold_run_prefix    = "s3://${var.gold_bucket_id}/run_id=${var.gold_run_id}"
+  gold_prefix        = "s3://${var.gold_bucket_id}"
 }
 
 resource "aws_glue_catalog_database" "gold" {
@@ -22,7 +22,7 @@ resource "aws_glue_catalog_table" "panel_distrital" {
     "projection.enabled"        = "true"
     "projection.year.type"      = "integer"
     "projection.year.range"     = "2019,2030"
-    "storage.location.template" = "${local.gold_run_prefix}/panel_distrital/year=$${year}/"
+    "storage.location.template" = "${local.gold_prefix}/panel_distrital/year=$${year}/"
   }
 
   partition_keys {
@@ -31,7 +31,7 @@ resource "aws_glue_catalog_table" "panel_distrital" {
   }
 
   storage_descriptor {
-    location      = "${local.gold_run_prefix}/panel_distrital/"
+    location      = "${local.gold_prefix}/panel_distrital/"
     input_format  = "org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat"
     output_format = "org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat"
 
@@ -104,7 +104,7 @@ resource "aws_glue_catalog_table" "contexto_territorial" {
   }
 
   storage_descriptor {
-    location      = "${local.gold_run_prefix}/contexto_territorial/"
+    location      = "${local.gold_prefix}/contexto_territorial/"
     input_format  = "org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat"
     output_format = "org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat"
 
@@ -242,10 +242,10 @@ resource "aws_glue_crawler" "gold" {
   role          = aws_iam_role.glue_crawler_role.arn
   database_name = aws_glue_catalog_database.gold.name
   table_prefix  = "crawled_"
-  description   = "On-demand crawler over Gold bucket run prefix to discover additional tables without overwriting managed definitions"
+  description   = "On-demand crawler over Gold bucket to discover additional tables without overwriting managed definitions"
 
   s3_target {
-    path = "${local.gold_run_prefix}/"
+    path = "${local.gold_prefix}/"
   }
 
   schema_change_policy {

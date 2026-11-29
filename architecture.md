@@ -42,16 +42,13 @@ The architectural pattern avoids legacy manual VM configurations, prioritizing a
 
 | Bucket / Ruta | Contenido |
 | --- | --- |
-| `bronze` (`<fuente>/snapshot_id=<id>/`) | Archivos originales y metadatos de la versión incorporada. |
-| `silver` (`<tabla>/version=<id>/`) | Datos normalizados por fuente. |
-| `gold` (`<tabla>/version=<id>/`) | Tablas integradas y aprobadas para consumo. |
-| `operations` (`quarantine/<fuente>/run_id=<id>/`) | Registros rechazados y motivos de rechazo. |
-| `operations` (`evidence/run_id=<id>/`) | Manifiestos, calidad, métricas y reportes de ejecución. |
-| `operations` (`benchmarks/escenario=<factor>/`) | Entradas y salidas exclusivas de las pruebas de rendimiento. |
-| `artifacts` (`config/`) | Configuraciones y contratos de datos versionados. |
-| `artifacts` (`models/`) | PipelineModel de evaluación y producción, con sus transformaciones y separación por modelo. Huber conserva además la versión por corrida. |
-| `artifacts` (`logs/`) | Registros de ejecución y eventos de Spark y EMR. |
-| `artifacts` (`scripts/`) | Scripts de bootstrap y dependencias del clúster. |
+| `bronze` (`<fuente>/`, `incoming/ookla/`) | Archivos originales organizados por dominio (`ookla/`, `inei/`, `osiptel_cobertura/`, `osiptel_estaciones/`, `worldpop/`) y prefijo incremental para Lambda. |
+| `silver` (`<tabla>/`) | Tablas normalizadas en Parquet Snappy (`ookla_teselas/period_id=.../`, `distritos/`, `trimestres/`, `osiptel_cobertura/`, `worldpop_2020/`). |
+| `gold` (`<tabla>/`) | Tablas integradas y aprobadas para Glue/Athena/QuickSight (`panel_distrital/year=.../`, `contexto_territorial/`, `predicciones_modelos/`). |
+| `operations` (`manifests/{bronze,silver,gold}_latest.json`) | Punteros estables al último manifiesto exitoso de cada capa. |
+| `operations` (`run_id=<id>/`) | Auditoría inmutable por corrida: manifiestos `_SUCCESS.json`, cuarentenas (`silver/cuarentena/`), eventos Spark (`eventos_spark/`), benchmarks (`rendimiento/`) y métricas/figuras de modelos. |
+| `operations` (`athena-results/`, `incremental/ookla/<YYYYQ#>/`, `cache/`) | Resultados de Athena, recibos/cuarentenas incrementales y caché temporal. |
+| `artifacts` (`envs/`, `scripts/`, `logs/`, `models/<modelo>/`) | Entorno virtual precompilado, scripts EMR, logs del clúster y `PipelineModel` de evaluación/producción por modelo. |
 
 ---
 

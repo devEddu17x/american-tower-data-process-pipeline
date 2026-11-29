@@ -23,10 +23,10 @@ def handler(event, context):
     silver_manifest_uri = os.environ["SILVER_MANIFEST_URI"]
     silver_bucket = os.environ["SILVER_BUCKET"]
     gold_bucket = os.environ["GOLD_BUCKET"]
-    gold_run_id = os.environ["GOLD_RUN_ID"]
     operations_bucket = os.environ["OPERATIONS_BUCKET"]
     region = os.environ.get("AWS_REGION", "us-east-1")
     quicksight_dataset_id = os.environ.get("QUICKSIGHT_DATASET_ID", "")
+    emr_log_group = os.environ.get("EMR_LOG_GROUP", "")
 
     records = event.get("Records", [])
     if not records:
@@ -59,10 +59,10 @@ def handler(event, context):
             f"--silver-manifest-uri '{silver_manifest_uri}' "
             f"--silver-bucket '{silver_bucket}' "
             f"--gold-bucket '{gold_bucket}' "
-            f"--gold-run-id '{gold_run_id}' "
             f"--operations-bucket '{operations_bucket}' "
             f"--region '{region}' "
-            f"--quicksight-dataset-id '{quicksight_dataset_id}'"
+            f"--quicksight-dataset-id '{quicksight_dataset_id}' "
+            f"--log-group '{emr_log_group}'"
         )
 
         resp = emr.add_job_flow_steps(

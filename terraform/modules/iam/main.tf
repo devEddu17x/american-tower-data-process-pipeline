@@ -98,6 +98,28 @@ resource "aws_iam_role_policy" "emr_ec2_quicksight_refresh" {
   policy = data.aws_iam_policy_document.emr_ec2_quicksight_refresh.json
 }
 
+data "aws_iam_policy_document" "emr_ec2_cloudwatch_logs" {
+  statement {
+    sid    = "PublishIncrementalEmrLogs"
+    effect = "Allow"
+    actions = [
+      "logs:CreateLogStream",
+      "logs:DescribeLogStreams",
+      "logs:PutLogEvents"
+    ]
+    resources = [
+      "arn:aws:logs:*:*:log-group:/${var.project_name}/${var.environment}/*",
+      "arn:aws:logs:*:*:log-group:/${var.project_name}/${var.environment}/*:log-stream:*"
+    ]
+  }
+}
+
+resource "aws_iam_role_policy" "emr_ec2_cloudwatch_logs" {
+  name   = "${var.project_name}-${var.environment}-emr-ec2-cloudwatch-logs"
+  role   = aws_iam_role.emr_ec2_role.id
+  policy = data.aws_iam_policy_document.emr_ec2_cloudwatch_logs.json
+}
+
 resource "aws_iam_instance_profile" "emr_ec2_profile" {
   name = "${var.project_name}-${var.environment}-emr-ec2-profile"
   role = aws_iam_role.emr_ec2_role.name

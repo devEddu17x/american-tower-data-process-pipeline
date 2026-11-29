@@ -12,3 +12,8 @@ output "incoming_s3_uri" {
   description = "Bronze S3 prefix monitored by the Lambda trigger"
   value       = "s3://${var.bronze_bucket_id}/${var.incoming_prefix}"
 }
+
+output "emr_incremental_log_group_name" {
+  description = "CloudWatch Log Group receiving live logs from incremental EMR PySpark steps"
+  value       = aws_cloudwatch_log_group.emr_incremental.name
+}

@@ -16,6 +16,7 @@ import json
 import math
 import re
 import subprocess
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
@@ -153,6 +154,38 @@ def trigger_quicksight_refresh(region: str, dataset_id: str) -> dict:
     return {"ingestion_id": ingestion_id, "status": resp.get("IngestionStatus")}
 
 
+class CloudWatchLogger:
+    """Streams live step progress to CloudWatch Logs while printing to stdout."""
+
+    def __init__(self, region: str, log_group: str, quarter_tag: str):
+        self.log_group = (log_group or "").strip()
+        self.log_stream = f"{quarter_tag}/{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:6]}"
+        self._client = None
+        if self.log_group:
+            try:
+                self._client = boto3.client("logs", region_name=region)
+                self._client.create_log_stream(
+                    logGroupName=self.log_group,
+                    logStreamName=self.log_stream,
+                )
+            except Exception as exc:
+                print(f"[WARN] CloudWatch Logs init skipped ({self.log_group}): {exc}", flush=True)
+                self._client = None
+
+    def emit(self, message: str):
+        print(message, flush=True)
+        if not self._client:
+            return
+        try:
+            self._client.put_log_events(
+                logGroupName=self.log_group,
+                logStreamName=self.log_stream,
+                logEvents=[{"timestamp": int(time.time() * 1000), "message": message}],
+            )
+        except Exception as exc:
+            print(f"[WARN] CloudWatch put_log_events skipped: {exc}", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Incremental Ookla Bronze -> Silver -> Gold processor")
     parser.add_argument("--input-uri", required=True)
@@ -160,10 +193,10 @@ def main():
     parser.add_argument("--silver-manifest-uri", required=True)
     parser.add_argument("--silver-bucket", required=True)
     parser.add_argument("--gold-bucket", required=True)
-    parser.add_argument("--gold-run-id", required=True)
     parser.add_argument("--operations-bucket", required=True)
     parser.add_argument("--region", default="us-east-1")
     parser.add_argument("--quicksight-dataset-id", default="")
+    parser.add_argument("--log-group", default="")
     args = parser.parse_args()
 
     filename = PurePosixPath(parse_s3_uri(args.input_uri)[1]).name
@@ -176,7 +209,8 @@ def main():
     period_id = year * 4 + (quarter - 1)
     quarter_tag = f"{year}Q{quarter}"
 
-    print(f"[INFO] Starting incremental processing for {quarter_tag} (period_id={period_id}) from {args.input_uri}")
+    cw = CloudWatchLogger(args.region, args.log_group, quarter_tag)
+    cw.emit(f"[START] Received {quarter_tag} (period_id={period_id}) from {args.input_uri}")
 
     s3 = boto3.client("s3", region_name=args.region)
     bronze_manifest = read_s3_json(s3, args.bronze_manifest_uri)
@@ -196,11 +230,13 @@ def main():
         .config("spark.sql.adaptive.enabled", "true")
         .getOrCreate()
     )
+    cw.emit(f"[SPARK] Application started: {spark.sparkContext.applicationId} (master={spark.sparkContext.master})")
 
     try:
         with TemporaryDirectory(prefix="inc-ookla-") as tmpdir:
             district_path = download_verified_object(s3, district_items[0], Path(tmpdir))
             geography = load_districts(district_path)
+            cw.emit(f"[GEO] Loaded {len(geography)} verified INEI districts")
 
             geo_bc = spark.sparkContext.broadcast(
                 (geography.ubigeo.to_numpy(), geography.geometry.to_wkb().tolist())
@@ -232,6 +268,7 @@ def main():
 
                 rules = {r.motivo or "validas": r["count"] for r in inspected.groupBy("motivo").count().collect()}
                 spatial = {r.motivo or "asignadas": r["count"] for r in assigned.groupBy("motivo").count().collect()}
+                cw.emit(f"[QUALITY] Tabular={rules} | Spatial={spatial}")
 
                 ops_prefix = f"s3://{args.operations_bucket}/incremental/ookla/{quarter_tag}"
                 inspected.filter("motivo IS NOT NULL").write.mode("overwrite").parquet(
@@ -243,9 +280,12 @@ def main():
 
                 clean_tiles = assigned.filter("motivo IS NULL").drop("motivo", "coincidencias")
                 silver_tiles_uri = (
-                    f"s3://{args.silver_bucket}/incremental/ookla_teselas/period_id={period_id}"
+                    f"s3://{args.silver_bucket}/ookla_teselas/period_id={period_id}"
                 )
-                clean_tiles.write.mode("overwrite").option("compression", "snappy").parquet(silver_tiles_uri)
+                clean_tiles.drop("period_id").write.mode("overwrite").option("compression", "snappy").parquet(
+                    silver_tiles_uri
+                )
+                cw.emit(f"[SILVER] Published Silver partition: {silver_tiles_uri}")
 
                 # Aggregate to Gold panel_distrital grain (1,890 rows for this quarter)
                 stats = clean_tiles.groupBy("ubigeo", "period_id").agg(
@@ -298,19 +338,19 @@ def main():
                 local_parquet = Path(tmpdir) / f"incremental_{quarter_tag}.parquet"
                 pq.write_table(table, local_parquet, compression="snappy")
 
-                gold_key = f"run_id={args.gold_run_id}/panel_distrital/year={year}/incremental_{quarter_tag}.parquet"
+                gold_key = f"panel_distrital/year={year}/incremental_{quarter_tag}.parquet"
                 s3.upload_file(str(local_parquet), args.gold_bucket, gold_key)
                 gold_uri = f"s3://{args.gold_bucket}/{gold_key}"
-                print(f"[INFO] Published atomic Gold quarter file: {gold_uri}")
+                cw.emit(f"[GOLD] Published atomic Gold quarter file: {gold_uri} ({int(pdf['observado'].sum())}/1890 observed)")
 
                 qs_result = None
                 if args.quicksight_dataset_id:
                     try:
                         qs_result = trigger_quicksight_refresh(args.region, args.quicksight_dataset_id)
-                        print(f"[INFO] Triggered QuickSight SPICE refresh: {qs_result}")
+                        cw.emit(f"[QUICKSIGHT] Triggered SPICE refresh: {qs_result}")
                     except Exception as exc:
                         qs_result = {"error": str(exc)}
-                        print(f"[WARN] QuickSight refresh skipped/failed: {exc}")
+                        cw.emit(f"[WARN] QuickSight refresh skipped/failed: {exc}")
 
                 receipt = {
                     "quarter": quarter_tag,
@@ -327,10 +367,14 @@ def main():
                     "quicksight_refresh": qs_result,
                     "completed_at_utc": datetime.now(timezone.utc).isoformat(),
                 }
-                save_s3_json(s3, f"{ops_prefix}/_SUCCESS.json", receipt)
-                print(f"[INFO] Completed {quarter_tag}: {receipt['observed_districts']}/1890 observed districts.")
+                receipt_uri = f"{ops_prefix}/_SUCCESS.json"
+                save_s3_json(s3, receipt_uri, receipt)
+                cw.emit(f"[DONE] Completed {quarter_tag}: {receipt['observed_districts']}/1890 observed districts | receipt={receipt_uri}")
             finally:
                 geo_bc.destroy()
+    except Exception as exc:
+        cw.emit(f"[ERROR] Incremental processing failed for {quarter_tag}: {exc}")
+        raise
     finally:
         spark.stop()
 

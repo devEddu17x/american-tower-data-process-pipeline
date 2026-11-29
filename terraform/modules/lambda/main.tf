@@ -4,6 +4,17 @@ data "archive_file" "trigger_zip" {
   output_path = "${path.module}/build/trigger_emr.zip"
 }
 
+resource "aws_cloudwatch_log_group" "emr_incremental" {
+  name              = "/${var.project_name}/${var.environment}/emr-incremental"
+  retention_in_days = 14
+
+  tags = {
+    Project     = var.project_name
+    Environment = var.environment
+    ManagedBy   = "Terraform"
+  }
+}
+
 resource "aws_lambda_function" "bronze_trigger" {
   function_name    = "${var.project_name}-${var.environment}-bronze-to-emr-trigger"
   description      = "Triggers an incremental PySpark EMR Step when a new Ookla Parquet lands in Bronze incoming/"
@@ -23,9 +34,9 @@ resource "aws_lambda_function" "bronze_trigger" {
       SILVER_MANIFEST_URI       = var.silver_manifest_uri
       SILVER_BUCKET             = var.silver_bucket_id
       GOLD_BUCKET               = var.gold_bucket_id
-      GOLD_RUN_ID               = var.gold_run_id
       OPERATIONS_BUCKET         = var.operations_bucket_id
       QUICKSIGHT_DATASET_ID     = var.quicksight_dataset_id
+      EMR_LOG_GROUP             = aws_cloudwatch_log_group.emr_incremental.name
     }
   }
 

@@ -34,11 +34,6 @@ variable "gold_bucket_arn" {
   type        = string
 }
 
-variable "gold_run_id" {
-  description = "Active Gold run_id prefix for territorial context lookup"
-  type        = string
-}
-
 variable "enable_sagemaker" {
   description = "Toggle to provision the SageMaker Serverless Model, Endpoint Config, and Endpoint (keep false until image is pushed to ECR)"
   type        = bool

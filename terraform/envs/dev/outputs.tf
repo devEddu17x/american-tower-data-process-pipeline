@@ -143,6 +143,11 @@ output "bronze_incoming_s3_uri" {
   value       = module.bronze_trigger.incoming_s3_uri
 }
 
+output "emr_incremental_log_group_name" {
+  description = "CloudWatch Log Group receiving live logs from incremental EMR PySpark steps"
+  value       = module.bronze_trigger.emr_incremental_log_group_name
+}
+
 output "sagemaker_ecr_repository_url" {
   description = "Amazon ECR repository URL for the CPU inference Docker image"
   value       = module.sagemaker.ecr_repository_url
