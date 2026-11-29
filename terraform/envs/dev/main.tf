@@ -140,6 +140,15 @@ module "inference_api" {
   gold_bucket_arn         = module.s3_datalake.bucket_arns["gold"]
 }
 
+# Static Web Hosting for Astro frontend (Private S3 + OAC + CloudFront + GitHub Actions OIDC)
+module "web_hosting" {
+  source            = "../../modules/web_hosting"
+  project_name      = var.project_name
+  environment       = var.environment
+  github_repository = var.web_github_repository
+  github_branches   = var.web_github_branches
+}
+
 # EMR Cluster Engine
 locals {
   selected_key_name = var.key_pair_name != null ? var.key_pair_name : aws_key_pair.emr_key_pair[0].key_name
