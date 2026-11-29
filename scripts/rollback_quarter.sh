@@ -27,7 +27,13 @@ PERIOD_ID=$(( YEAR * 4 + (QUARTER - 1) ))
 
 AWS_PROFILE="${AWS_PROFILE:-bigdata}"
 AWS_REGION="${AWS_REGION:-us-east-1}"
-GOLD_RUN_ID="${GOLD_RUN_ID:-20261125T073334Z-7ea4f607ff}"
+ALLOW_BASE_ROLLBACK="${ALLOW_BASE_ROLLBACK:-0}"
+
+if [[ "$PERIOD_ID" -le 8104 && "$ALLOW_BASE_ROLLBACK" != "1" ]]; then
+  echo "Bloqueado: ${QUARTER_TAG} (period_id=${PERIOD_ID}) pertenece al historico base (<= 2026Q1)." >&2
+  echo "Usa ALLOW_BASE_ROLLBACK=1 solo si realmente deseas eliminar esa particion Silver." >&2
+  exit 1
+fi
 
 echo "Obteniendo salidas de Terraform..."
 BRONZE_BUCKET=$(terraform -chdir=terraform/envs/dev output -raw bronze_bucket_id)
@@ -36,9 +42,9 @@ GOLD_BUCKET=$(terraform -chdir=terraform/envs/dev output -raw gold_bucket_id)
 OPERATIONS_BUCKET=$(terraform -chdir=terraform/envs/dev output -raw operations_bucket_id)
 QS_DATASET_ARN=$(terraform -chdir=terraform/envs/dev output -raw quicksight_data_set_arn 2>/dev/null || true)
 
-GOLD_URI="s3://${GOLD_BUCKET}/run_id=${GOLD_RUN_ID}/panel_distrital/year=${YEAR}/incremental_${QUARTER_TAG}.parquet"
+GOLD_URI="s3://${GOLD_BUCKET}/panel_distrital/year=${YEAR}/incremental_${QUARTER_TAG}.parquet"
 BRONZE_URI="s3://${BRONZE_BUCKET}/incoming/ookla/${YEAR}-${MONTH}-01_performance_mobile_tiles.parquet"
-SILVER_PREFIX="s3://${SILVER_BUCKET}/incremental/ookla_teselas/period_id=${PERIOD_ID}/"
+SILVER_PREFIX="s3://${SILVER_BUCKET}/ookla_teselas/period_id=${PERIOD_ID}/"
 OPS_PREFIX="s3://${OPERATIONS_BUCKET}/incremental/ookla/${QUARTER_TAG}/"
 
 echo "Eliminando artefactos incrementales de ${QUARTER_TAG} (period_id=${PERIOD_ID}):"
