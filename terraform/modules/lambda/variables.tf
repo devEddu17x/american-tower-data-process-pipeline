@@ -44,12 +44,7 @@ variable "bronze_manifest_uri" {
 }
 
 variable "silver_manifest_uri" {
-  description = "S3 URI of the active Silver _SUCCESS.json manifest (for distritos table)"
-  type        = string
-}
-
-variable "gold_run_id" {
-  description = "Active Gold run_id prefix where incremental quarter Parquet files are written"
+  description = "S3 URI of the active Silver manifest (for distritos table)"
   type        = string
 }
 
