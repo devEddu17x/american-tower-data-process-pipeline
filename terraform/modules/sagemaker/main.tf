@@ -12,7 +12,6 @@ resource "aws_sagemaker_model" "this" {
       ARTIFACTS_BUCKET    = var.artifacts_bucket_id
       S3_MODELS_PREFIX    = "s3://${var.artifacts_bucket_id}/models/"
       GOLD_BUCKET         = var.gold_bucket_id
-      GOLD_RUN_ID         = var.gold_run_id
       PREDICCIONES_PREFIX = "predicciones_modelos/"
     }
   }
