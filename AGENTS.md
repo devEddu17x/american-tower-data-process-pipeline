@@ -57,16 +57,13 @@ No se admiten supuestos inventados ni valores «0». La línea base se sostiene 
 
 | Bucket / Ruta | Contenido |
 | --- | --- |
-| `bronze` (`<fuente>/snapshot_id=<id>/`) | Archivos originales y metadatos de la versión incorporada. |
-| `silver` (`<tabla>/version=<id>/`) | Datos normalizados por fuente. |
-| `gold` (`<tabla>/version=<id>/`) | Tablas integradas y aprobadas para consumo. |
-| `operations` (`quarantine/<fuente>/run_id=<id>/`) | Registros rechazados y motivos de rechazo. |
-| `operations` (`evidence/run_id=<id>/`) | Manifiestos, calidad, métricas y reportes de ejecución. |
-| `operations` (`benchmarks/escenario=<factor>/`) | Entradas y salidas exclusivas de las pruebas de rendimiento. |
-| `artifacts` (`config/`) | Configuraciones y contratos de datos versionados. |
-| `artifacts` (`models/`) | Modelos y transformaciones, cuando se desarrolle el punto 4. |
-| `artifacts` (`logs/`) | Registros de ejecución y eventos de Spark y EMR. |
-| `artifacts` (`scripts/`) | Scripts de bootstrap y dependencias del clúster. |
+| `bronze` (`<fuente>/`, `incoming/ookla/`) | Archivos originales organizados por dominio (`ookla/`, `inei/`, `osiptel_cobertura/`, `osiptel_estaciones/`, `worldpop/`) y prefijo incremental monitoreado por Lambda. |
+| `silver` (`<tabla>/`) | Tablas normalizadas en Parquet Snappy (`ookla_teselas/period_id=.../`, `distritos/`, `trimestres/`, `osiptel_cobertura/`, `worldpop_2020/`). |
+| `gold` (`<tabla>/`) | Tablas integradas y aprobadas para Glue/Athena/QuickSight (`panel_distrital/year=.../`, `contexto_territorial/`, `predicciones_modelos/`). |
+| `operations` (`manifests/{bronze,silver,gold}_latest.json`) | Punteros estables al último manifiesto verificado de cada etapa. |
+| `operations` (`run_id=<id>/`) | Auditoría inmutable por corrida: manifiestos `_SUCCESS.json`, cuarentenas, eventos Spark, benchmarks de escalabilidad y métricas/figuras de modelos. |
+| `operations` (`athena-results/`, `incremental/ookla/<YYYYQ#>/`, `cache/`) | Resultados de Athena, recibos incrementales y caché temporal. |
+| `artifacts` (`envs/`, `scripts/`, `logs/`, `models/<modelo>/`) | Entorno virtual precompilado, scripts de bootstrap/EMR, logs del clúster y modelos Spark MLlib. |
 - **Motor unificado de cómputo y topología escalada:**
   - Amazon EMR sobre EC2 (release `emr-7.1.0`) con **Apache Spark 3.5.0**, **Apache Hadoop/YARN 3.3.6** y **Apache Sedona 1.7.2**.
   - Topología híbrida de **11 nodos totales (44 vCPUs y 176 GB de memoria RAM)** distribuidos para procesamiento masivo distribuido:

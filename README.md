@@ -34,11 +34,11 @@ La plataforma implementa una arquitectura distribuida desacoplada en Amazon Web 
   * 8 Nodos de Tareas (`m5.xlarge`, Spot): Computo elastico sin almacenamiento HDFS.
 * Topologia de red: Amazon VPC (`10.0.0.0/16`) con subred privada y punto de enlace S3 VPC Gateway Endpoint.
 * Almacenamiento (Amazon S3): 5 depositos dedicados con cifrado en reposo SSE-S3 AES-256:
-  * `american-tower-dev-bronze-...` (Zona de datos crudos e inmutables bajo `run_id=.../<fuente>/`)
-  * `american-tower-dev-silver-...` (Zona de tablas saneadas y tipificadas en Parquet Snappy)
-  * `american-tower-dev-gold-...` (Panel distrito-trimestre y contexto territorial en Parquet Snappy)
-  * `american-tower-dev-operations-...` (Manifiestos `_SUCCESS.json`, cuarentenas, eventos Spark, benchmarks y graficas)
-  * `american-tower-dev-artifacts-...` (Scripts de bootstrap y entorno virtual precompilado)
+  * `american-tower-dev-bronze-...` (Zona de datos crudos organizados por dominio: `ookla/`, `inei/`, `osiptel_cobertura/`, `osiptel_estaciones/`, `worldpop/`, `incoming/ookla/`)
+  * `american-tower-dev-silver-...` (Zona de tablas saneadas en Parquet Snappy: `ookla_teselas/`, `distritos/`, `trimestres/`, `osiptel_cobertura/`, `worldpop_2020/`)
+  * `american-tower-dev-gold-...` (Tablas de consumo en Parquet Snappy: `panel_distrital/`, `contexto_territorial/`, `predicciones_modelos/`)
+  * `american-tower-dev-operations-...` (Punteros `manifests/{bronze,silver,gold}_latest.json`, historial de auditoria `run_id=.../`, cuarentenas, eventos Spark, benchmarks y resultados de Athena)
+  * `american-tower-dev-artifacts-...` (Scripts de bootstrap/EMR, entorno virtual precompilado, logs y modelos Spark MLlib en `models/<modelo>/`)
 
 ### 2.3. Entorno de Ejecucion Distribuido (EMR Master)
 * Motor distribuido: Apache Spark 3.5.0 (`3.5.0-amzn-1`) y Apache Hadoop/YARN 3.3.6.
@@ -113,7 +113,7 @@ Las libretas en `notebooks/` se ejecutan en el nodo primario de EMR con el kerne
 ```
 
 ### 1. Ingesta Bronze (`notebooks/01_ingesta_bronze.ipynb`)
-Descarga los 35 archivos originales desde las fuentes oficiales, verifica integridad criptografica SHA-256 y tamano en bytes, sube los originales a S3 Bronze bajo `run_id=.../<fuente>/` y publica `BRONZE_RUN_URI`.
+Descarga los 35 archivos originales desde las fuentes oficiales, verifica integridad criptografica SHA-256 y tamano en bytes, sube los originales a S3 Bronze bajo `<fuente>/` y actualiza tanto el manifiesto de auditoria `operations/run_id=.../bronze/_SUCCESS.json` como el puntero estable `operations/manifests/bronze_latest.json`.
 
 ### 2. Limpieza y Calidad en Silver (`notebooks/02_silver_limpieza_y_calidad.ipynb`)
 * Valida los recibos SHA-256 de Bronze.
