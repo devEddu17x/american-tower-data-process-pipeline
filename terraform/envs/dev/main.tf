@@ -36,7 +36,6 @@ module "catalog" {
   gold_bucket_arn       = module.s3_datalake.bucket_arns["gold"]
   operations_bucket_id  = module.s3_datalake.operations_bucket_id
   operations_bucket_arn = module.s3_datalake.bucket_arns["operations"]
-  gold_run_id           = var.gold_run_id
 }
 
 # Ephemeral SSH Key Pair Generation
@@ -105,9 +104,8 @@ module "bronze_trigger" {
   gold_bucket_id            = module.s3_datalake.gold_bucket_id
   operations_bucket_id      = module.s3_datalake.operations_bucket_id
   incremental_script_s3_uri = "s3://${module.s3_datalake.artifacts_bucket_id}/${aws_s3_object.incremental_ookla_script.key}"
-  bronze_manifest_uri       = "s3://${module.s3_datalake.operations_bucket_id}/run_id=${var.bronze_run_id}/bronze/_SUCCESS.json"
-  silver_manifest_uri       = "s3://${module.s3_datalake.operations_bucket_id}/run_id=${var.silver_run_id}/silver/_SUCCESS.json"
-  gold_run_id               = var.gold_run_id
+  bronze_manifest_uri       = "s3://${module.s3_datalake.operations_bucket_id}/manifests/bronze_latest.json"
+  silver_manifest_uri       = "s3://${module.s3_datalake.operations_bucket_id}/manifests/silver_latest.json"
   quicksight_dataset_id     = module.catalog.quicksight_data_set_id
 
   depends_on = [aws_s3_object.incremental_ookla_script]
@@ -123,7 +121,6 @@ module "sagemaker" {
   artifacts_bucket_arn       = module.s3_datalake.bucket_arns["artifacts"]
   gold_bucket_id             = module.s3_datalake.gold_bucket_id
   gold_bucket_arn            = module.s3_datalake.bucket_arns["gold"]
-  gold_run_id                = var.gold_run_id
   enable_sagemaker           = var.enable_sagemaker
   inference_image_tag        = var.sagemaker_image_tag
   serverless_memory_mb       = var.sagemaker_memory_mb
