@@ -113,4 +113,16 @@ variable "sagemaker_max_concurrency" {
   default     = 5
 }
 
+variable "web_github_repository" {
+  description = "GitHub repository (owner/repo) allowed to deploy the Astro frontend via OIDC"
+  type        = string
+  default     = "jeancdevx/american-tower-web"
+}
+
+variable "web_github_branches" {
+  description = "Branches in web_github_repository allowed to trigger CD deploys"
+  type        = list(string)
+  default     = ["main", "develop"]
+}
+
 

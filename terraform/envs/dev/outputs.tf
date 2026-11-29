@@ -173,5 +173,25 @@ output "inference_function_url" {
   value       = var.enable_sagemaker ? module.inference_api[0].function_url : null
 }
 
+output "web_bucket_id" {
+  description = "Private S3 bucket name hosting static Astro build files"
+  value       = module.web_hosting.web_bucket_id
+}
+
+output "web_cloudfront_distribution_id" {
+  description = "CloudFront distribution ID for cache invalidation"
+  value       = module.web_hosting.cloudfront_distribution_id
+}
+
+output "web_cloudfront_url" {
+  description = "Public HTTPS URL of the deployed Astro web app"
+  value       = module.web_hosting.cloudfront_url
+}
+
+output "web_github_deploy_role_arn" {
+  description = "IAM Role ARN assumed via OIDC by GitHub Actions in jeancdevx/american-tower-web"
+  value       = module.web_hosting.github_deploy_role_arn
+}
+
 
 
